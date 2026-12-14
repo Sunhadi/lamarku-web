@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LamarKu Pro — Pelacak Lamaran Kerja & Notifikasi WA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tab-active { background-color: #eef2ff; color: #4338ca; font-weight: 600; }
+    .dark .tab-active { background-color: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+    .kanban-col { min-height: 260px; transition: background-color 0.15s ease, border-color 0.15s ease; }
+    .kanban-drop-active { background-color: #eef2ff !important; border-color: #6366f1 !important; border-style: dashed !important; }
+    .dark .kanban-drop-active { background-color: rgba(99, 102, 241, 0.15) !important; border-color: #818cf8 !important; }
+    .kanban-card { cursor: grab; }
+    .kanban-card:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden transition-colors duration-200">
+
+  <!-- Top Navbar -->
+  <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">LamarKu</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">PRO</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden lg:block">Pelacak Lamaran Kerja &amp; Notifikasi WhatsApp</p>
+        </div>
+      </div>
+
+      <!-- Desktop/Tablet Nav -->
+      <nav class="hidden sm:flex items-center gap-1">
+        <button id="nav-dashboard" type="button" class="px-3 py-2 text-xs lg:text-sm rounded-xl transition-colors tab-active whitespace-nowrap">Dashboard</button>
+        <button id="nav-notif" type="button" class="px-3 py-2 text-xs lg:text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+          <span>Notif WA</span>
+          <span id="notif-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Aktif</span>
+        </button>
+        <button id="nav-salary" type="button" class="px-3 py-2 text-xs lg:text-sm rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap">Kalkulator Gaji</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-theme-toggle" type="button" aria-label="Ganti Tema" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-add" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Tambah Lamaran</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 sm:pb-8 space-y-5 sm:space-y-6">
+
+    <!-- VIEW 1: DASHBOARD & DAFTAR LAMARAN -->
+    <section id="view-dashboard" class="space-y-5 sm:space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+            <span>Total Lamaran</span>
+            <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center"><i data-lucide="send" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <p id="kpi-total" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</p>
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Semua posisi dilamar</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+            <span>Panggilan / Interview</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="phone-call" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <p id="kpi-interview" class="mt-2 text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">0</p>
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Screening &amp; Interview</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+            <span>Offering / Diterima</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="award" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <p id="kpi-offer" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+          <p id="kpi-followup-summary" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Tahap penawaran kerja</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+            <span>Tingkat Respons</span>
+            <span class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <p id="kpi-rate" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0%</p>
+          <p id="kpi-followup-hint" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Lamaran lanjut proses</p>
+        </div>
+      </div>
+
+      <!-- Upcoming Interview Banner -->
+      <div id="upcoming-banner" class="hidden bg-gradient-to-r from-indigo-50 via-violet-50 to-sky-50 dark:from-indigo-950/60 dark:via-slate-900 dark:to-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-indigo-950 dark:text-indigo-200">Jadwal Interview Terdekat</h3>
+            <p id="upcoming-text" class="text-xs text-indigo-800 dark:text-indigo-300 mt-0.5"></p>
+          </div>
+        </div>
+        <a id="upcoming-gcal-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors w-full sm:w-auto">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>Simpan ke Google Calendar</span>
+        </a>
+      </div>
+
+      <!-- Chart + Quick WA Status -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Distribusi Status Lamaran</h2>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Diperbarui otomatis</span>
+          </div>
+          <div class="relative h-56 sm:h-64">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Monitor AI Email → WA</h2>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Siap
+              </span>
+            </div>
+            <p class="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Email panggilan diringkas oleh AI, langsung masuk ke WhatsApp, dan otomatis menambah/memperbarui lamaran Anda.
+            </p>
+            <div class="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Nomor WA:</span>
+                <span id="summary-wa-number" class="font-semibold text-slate-800 dark:text-slate-200 truncate">6281234567890</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Gateway / AI:</span>
+                <span id="summary-wa-provider" class="font-semibold text-slate-800 dark:text-slate-200 truncate">Fonnte + Gemini</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Notif Terkirim:</span>
+                <span id="summary-notif-count" class="font-semibold text-indigo-600 dark:text-indigo-400">2 log</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <button id="btn-quick-sim" type="button" class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Simulasi Email Panggilan → WA</span>
+            </button>
+            <button id="btn-go-notif" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors">
+              <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+              <span>Atur Kata Kunci &amp; Nomor WA</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Toolbar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
+            <div class="relative flex-1 min-w-0 sm:max-w-sm">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="search-input" type="text" placeholder="Cari perusahaan atau posisi..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <select id="filter-status" class="px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">Semua Status</option>
+              <option value="Dilamar">Dilamar</option>
+              <option value="Screening">Screening</option>
+              <option value="Interview">Interview</option>
+              <option value="Offering">Offering</option>
+              <option value="Ditolak">Ditolak</option>
+              <option value="FOLLOWUP">Perlu Follow-Up (&gt;14 hari)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800">
+              <button id="view-mode-table" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs">Daftar</button>
+              <button id="view-mode-kanban" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900">Kanban</button>
+            </div>
+
+            <input id="import-file-input" type="file" accept=".csv,.json" class="hidden" />
+            <button id="btn-import-file" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Import</span>
+            </button>
+
+            <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export CSV</span>
+            </button>
+
+            <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Kosongkan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Responsive List View (Mobile Cards + Desktop Table) -->
+        <div id="table-container">
+          <div id="jobs-mobile-cards" class="md:hidden space-y-3"></div>
+
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <th class="py-3 px-3">Perusahaan &amp; Posisi</th>
+                  <th class="py-3 px-3">Tanggal Lamar</th>
+                  <th class="py-3 px-3">Jadwal Interview</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3">Catatan</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="jobs-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-state" class="hidden py-12 text-center">
+            <i data-lucide="inbox" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2"></i>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Belum ada lamaran kerja</p>
+            <p class="text-xs text-slate-400 mt-1">Klik "Tambah Lamaran" atau import file CSV/JSON Anda.</p>
+          </div>
+        </div>
+
+        <!-- Kanban View (Drag & Drop ala Jira) -->
+        <div id="kanban-wrapper" class="hidden space-y-2">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Tip: Geser (drag &amp; drop) kartu ke kolom lain untuk mengubah status lamaran secara langsung.</p>
+          <div id="kanban-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: KONFIGURASI & SIMULASI NOTIFIKASI WA -->
+    <section id="view-notif" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Pengaturan Notifikasi Email → WhatsApp</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Atur nomor WhatsApp tujuan dan kata kunci email panggilan kerja.</p>
+          </div>
+
+          <form id="wa-settings-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp Tujuan (format 62...)</label>
+              <input id="cfg-wa-number" type="text" placeholder="6281234567890" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">WhatsApp Gateway</label>
+                <select id="cfg-wa-provider" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Fonnte">Fonnte (Rekomendasi)</option>
+                  <option value="Wablas">Wablas</option>
+                  <option value="WhatsApp Cloud API">Meta WhatsApp Cloud API</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Mode Deteksi Email</label>
+                <select id="cfg-ai-mode" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="gemini">Gemini AI Parser + Kata Kunci</option>
+                  <option value="keyword">Kata Kunci Saja</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kata Kunci Email Panggilan (pisahkan koma)</label>
+              <textarea id="cfg-keywords" rows="2" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input id="cfg-enabled" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked />
+                <span>Aktifkan pemantauan otomatis</span>
+              </label>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">Simpan Pengaturan</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Simulator AI Email Parser &amp; Log WA</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Simulasi langsung mengirim notif WA dan otomatis mencatat lamaran baru ke daftar Anda.</p>
+          </div>
+
+          <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Contoh Pengirim Email</label>
+              <input id="sim-sender" type="text" value="HRD PT Telkom Indonesia <recruitment@telkom.co.id>" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Contoh Subjek Email</label>
+              <input id="sim-subject" type="text" value="Undangan Interview User - Fullstack Developer (16 Des 2026, 10:00 WIB)" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900" />
+            </div>
+            <button id="btn-run-sim" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>Uji Deteksi &amp; Tambah Otomatis ke Daftar</span>
+            </button>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Log Notifikasi WA</h3>
+            <div id="notif-logs" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: KALKULATOR OFFERING & GAJI BERSIH -->
+    <section id="view-salary" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Kalkulator Offering &amp; Gaji Bersih (Take-Home Pay)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Hitung estimasi gaji bersih bulanan setelah potongan BPJS (4%) dan estimasi PPh 21.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan / Label Offering</label>
+              <input id="calc-label" type="text" value="Offering PT Ruangguru" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Status PTKP</label>
+              <select id="calc-ptkp" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+                <option value="54000000">TK/0 (Belum Menikah, 0 Tanggungan)</option>
+                <option value="58500000">K/0 (Menikah, 0 Tanggungan)</option>
+                <option value="63000000">K/1 (Menikah, 1 Tanggungan)</option>
+                <option value="67500000">K/2 (Menikah, 2 Tanggungan)</option>
+                <option value="72000000">K/3 (Menikah, 3 Tanggungan)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Gaji Pokok Bulanan (Rp)</label>
+              <input id="calc-base" type="number" min="0" step="100000" value="10000000" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tunjangan Tetap Bulanan (Rp)</label>
+              <input id="calc-allowance" type="number" min="0" step="100000" value="1500000" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">THR + Bonus Tahunan (Rp)</label>
+              <input id="calc-bonus" type="number" min="0" step="500000" value="10000000" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl" />
+            </div>
+            <div class="flex items-end">
+              <button id="btn-save-offer-cmp" type="button" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">Simpan ke Perbandingan</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Gaji Kotor / Bln</div>
+              <div id="res-gross" class="text-sm font-bold text-slate-900 dark:text-white mt-1">Rp 0</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">BPJS (4%)</div>
+              <div id="res-bpjs" class="text-sm font-bold text-rose-600 dark:text-rose-400 mt-1">Rp 0</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Est. PPh 21 / Bln</div>
+              <div id="res-tax" class="text-sm font-bold text-amber-600 dark:text-amber-400 mt-1">Rp 0</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
+              <div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Take-Home Pay</div>
+              <div id="res-thp" class="text-sm font-bold text-emerald-800 dark:text-emerald-300 mt-1">Rp 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Perbandingan Offering</h3>
+            <button id="btn-clear-offers" type="button" class="text-xs text-rose-600 dark:text-rose-400 hover:underline">Bersihkan</button>
+          </div>
+          <div id="offer-compare-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (< sm) -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 h-16 px-1">
+    <button id="m-nav-dashboard" type="button" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span>
+    </button>
+    <button id="m-nav-notif" type="button" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="message-circle" class="w-4 h-4"></i><span>Notif WA</span>
+    </button>
+    <button id="m-nav-salary" type="button" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="calculator" class="w-4 h-4"></i><span>Gaji</span>
+    </button>
+  </nav>
+
+  <!-- Modal Tambah / Edit Lamaran -->
+  <div id="job-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto border-t sm:border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Lamaran Kerja</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="job-form" class="space-y-3.5">
+        <input type="hidden" id="job-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan *</label>
+            <input id="job-company" type="text" required placeholder="Contoh: PT GoTo Gojek" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Posisi Dilamar *</label>
+            <input id="job-role" type="text" required placeholder="Contoh: Frontend Developer" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tanggal Lamar</label>
+            <input id="job-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Status</label>
+            <select id="job-status" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Dilamar">Dilamar</option>
+              <option value="Screening">Screening</option>
+              <option value="Interview">Interview</option>
+              <option value="Offering">Offering</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Sumber Lowongan</label>
+            <input id="job-source" type="text" placeholder="LinkedIn / JobStreet" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Jadwal Interview (opsional)</label>
+            <input id="job-interview-at" type="datetime-local" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Link Lowongan / Meeting</label>
+            <input id="job-link" type="text" placeholder="https://meet.google.com/..." class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catatan</label>
+          <textarea id="job-notes" rows="2" placeholder="Gaji ekspektasi, nama HRD, persiapan, dll." class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-modal" type="button" class="w-full sm:w-auto px-4 py-2.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Batal</button>
+          <button type="submit" class="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">Simpan Lamaran</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Template Follow-Up HRD -->
+  <div id="followup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 border-t sm:border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Template Follow-Up HRD</h3>
+          <p id="followup-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="btn-close-followup" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-tpl-id" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Bahasa Indonesia</button>
+        <button id="btn-tpl-en" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">English</button>
+      </div>
+
+      <textarea id="followup-text" rows="7" class="w-full p-3 text-xs leading-relaxed border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 focus:outline-none"></textarea>
+
+      <div class="flex justify-end">
+        <button id="btn-copy-followup" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin Pesan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Checklist Persiapan Interview -->
+  <div id="checklist-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 border-t sm:border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Checklist Persiapan</h3>
+          <p id="checklist-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="btn-close-checklist" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="checklist-items" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Kosongkan Data -->
+  <div id="confirm-reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4 border border-slate-200 dark:border-slate-800">
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">Kosongkan Daftar Lamaran?</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Semua data contoh atau lamaran saat ini akan dihapus agar Anda bisa mulai mencatat dari awal.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" type="button" class="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">Batal</button>
+        <button id="btn-confirm-reset" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white">Ya, Kosongkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+  <script>
+    const STORAGE_KEY_JOBS = 'lamarku_jobs_v2';
+    const STORAGE_KEY_CFG = 'lamarku_wa_cfg_v2';
+    const STORAGE_KEY_LOGS = 'lamarku_wa_logs_v2';
+    const STORAGE_KEY_OFFERS = 'lamarku_offers_v1';
+    const STORAGE_KEY_THEME = 'lamarku_theme_v1';
+
+    const PREP_ITEMS = [
+      'Riset profil perusahaan, produk & budaya kerja',
+      'Siapkan CV terbaru & link portofolio',
+      'Siapkan jawaban perkenalan diri & studi kasus',
+      'Cek koneksi internet, kamera, mic & link meeting'
+    ];
+
+    const DEFAULT_JOBS = [
+      { id: 'j1', company: 'PT Tokopedia', role: 'Frontend Engineer', date: '2026-12-08', interviewAt: '2026-12-16T10:00', status: 'Interview', source: 'LinkedIn', link: 'https://meet.google.com/abc-defg-hij', notes: 'Interview User dengan Tech Lead', prep: [true, true, false, false] },
+      { id: 'j2', company: 'Bank Central Asia (BCA)', role: 'IT Management Trainee', date: '2026-11-24', interviewAt: '', status: 'Screening', source: 'Karir BCA', link: 'https://karir.bca.co.id', notes: 'Menunggu hasil psikotes online', prep: [true, false, false, false] },
+      { id: 'j3', company: 'PT Telkom Indonesia', role: 'Fullstack Developer', date: '2026-11-20', interviewAt: '', status: 'Dilamar', source: 'JobStreet', link: '', notes: 'Kirim CV & portofolio', prep: [false, false, false, false] },
+      { id: 'j4', company: 'Ruangguru', role: 'Product Analyst', date: '2026-12-01', interviewAt: '', status: 'Offering', source: 'Glints', link: '', notes: 'Offering letter diterima via email', prep: [true, true, true, true] },
+      { id: 'j5', company: 'Shopee Indonesia', role: 'Software Engineer', date: '2026-11-15', interviewAt: '', status: 'Ditolak', source: 'Website Karir', link: '', notes: 'Belum lolos tahap coding test', prep: [true, true, true, true] }
+    ];
+
+    const DEFAULT_CFG = {
+      waNumber: '6281234567890',
+      provider: 'Fonnte',
+      aiMode: 'gemini',
+      keywords: 'interview, undangan, panggilan kerja, psikotes, offering, HRD',
+      enabled: true
+    };
+
+    const DEFAULT_LOGS = [
+      { id: 'l1', time: 'Hari ini, 08:15', sender: 'recruitment@tokopedia.com', subject: 'Undangan Interview User - Frontend Engineer', matched: 'AI Gemini + interview', status: 'Terkirim ke WA' },
+      { id: 'l2', time: 'Kemarin, 14:30', sender: 'talent@ruangguru.com', subject: 'Official Offering Letter - Product Analyst', matched: 'AI Gemini + offering', status: 'Terkirim ke WA' }
+    ];
+
+    const DEFAULT_OFFERS = [
+      { id: 'o1', label: 'Ruangguru (Product Analyst)', gross: 11500000, bpjs: 460000, tax: 285000, thp: 10755000 }
+    ];
+
+    function loadState(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveState(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    let jobs = loadState(STORAGE_KEY_JOBS, DEFAULT_JOBS);
+    let waConfig = loadState(STORAGE_KEY_CFG, DEFAULT_CFG);
+    let waLogs = loadState(STORAGE_KEY_LOGS, DEFAULT_LOGS);
+    let savedOffers = loadState(STORAGE_KEY_OFFERS, DEFAULT_OFFERS);
+    let isDark = loadState(STORAGE_KEY_THEME, false);
+    let currentTab = 'dashboard';
+    let viewMode = 'table';
+    let statusChartInstance = null;
+    let activeFollowupJob = null;
+    let activeChecklistJobId = null;
+    let draggedJobId = null;
+
+    const STATUS_COLORS = {
+      'Dilamar': 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+      'Screening': 'bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+      'Interview': 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+      'Offering': 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+      'Ditolak': 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+    };
+
+    const AVATAR_TONES = [
+      'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+      'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+      'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+      'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
+      'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300'
+    ];
+
+    function getInitials(name) {
+      const words = String(name || 'L').replace(/PT\s+/i, '').trim().split(/\s+/);
+      return ((words[0]?.[0] || '') + (words[1]?.[0] || '')).toUpperCase() || 'L';
+    }
+
+    function getAvatarClass(name) {
+      let sum = 0;
+      for (const ch of String(name || '')) sum += ch.charCodeAt(0);
+      return AVATAR_TONES[sum % AVATAR_TONES.length];
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function isValidHttpUrl(str) {
+      return /^https?:\/\//i.test(String(str || '').trim());
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        if (window.lucide) lucide.createIcons();
+      }
+      if (statusChartInstance) {
+        statusChartInstance.destroy();
+        statusChartInstance = null;
+        renderChart();
+      }
+    }
+
+    function showToast(title, message, tone = 'indigo') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderClass = tone === 'emerald' ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 dark:border-emerald-800'
+        : tone === 'amber' ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-800'
+        : 'border-indigo-200 bg-white text-slate-900 dark:bg-slate-800 dark:text-white dark:border-slate-700';
+      el.className = `p-3.5 rounded-xl border shadow-lg text-xs ${borderClass} transition-all`;
+      el.innerHTML = `<div class="font-semibold">${escapeHtml(title)}</div><div class="mt-0.5 opacity-90">${escapeHtml(message)}</div>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function needsFollowUp(job) {
+      if (!['Dilamar', 'Screening'].includes(job.status) || !job.date) return false;
+      const applied = new Date(job.date + 'T00:00:00');
+      const diffDays = Math.floor((Date.now() - applied.getTime()) / (1000 * 60 * 60 * 24));
+      return diffDays >= 14;
+    }
+
+    function buildGoogleCalendarUrl(job) {
+      if (!job.interviewAt) return '#';
+      const start = new Date(job.interviewAt);
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      const fmt = d => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `Interview ${job.role} - ${job.company}`,
+        dates: `${fmt(start)}/${fmt(end)}`,
+        details: `Link/Lokasi: ${job.link || '-'}\nCatatan: ${job.notes || '-'}`
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'notif', 'salary'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+          btn.classList.toggle('tab-active', t === tab);
+          btn.classList.toggle('text-slate-600', t !== tab);
+          btn.classList.toggle('dark:text-slate-300', t !== tab);
+        }
+        const mBtn = document.getElementById(`m-nav-${t}`);
+        if (mBtn) {
+          mBtn.className = t === tab
+            ? 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400'
+            : 'flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getFilteredJobs() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const st = document.getElementById('filter-status').value;
+      return jobs.filter(j => {
+        const matchQ = !q || j.company.toLowerCase().includes(q) || j.role.toLowerCase().includes(q) || (j.notes || '').toLowerCase().includes(q);
+        const matchS = st === 'ALL' ? true : st === 'FOLLOWUP' ? needsFollowUp(j) : j.status === st;
+        return matchQ && matchS;
+      });
+    }
+
+    function renderKPIs() {
+      const total = jobs.length;
+      const interview = jobs.filter(j => j.status === 'Interview' || j.status === 'Screening').length;
+      const offer = jobs.filter(j => j.status === 'Offering').length;
+      const activeResp = jobs.filter(j => ['Screening', 'Interview', 'Offering'].includes(j.status)).length;
+      const rate = total > 0 ? Math.round((activeResp / total) * 100) : 0;
+      const followUpCount = jobs.filter(needsFollowUp).length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-interview').textContent = interview;
+      document.getElementById('kpi-offer').textContent = offer;
+      document.getElementById('kpi-rate').textContent = `${rate}%`;
+      document.getElementById('kpi-followup-hint').textContent = followUpCount > 0
+        ? `${followUpCount} perlu follow-up (>14 hari)`
+        : 'Lamaran lanjut proses';
+
+      document.getElementById('summary-wa-number').textContent = waConfig.waNumber || '-';
+      document.getElementById('summary-wa-provider').textContent = `${waConfig.provider} (${waConfig.aiMode === 'gemini' ? 'AI Gemini' : 'Keyword'})`;
+      document.getElementById('summary-notif-count').textContent = `${waLogs.length} log`;
+
+      const badge = document.getElementById('notif-badge');
+      badge.textContent = waConfig.enabled ? 'Aktif' : 'Nonaktif';
+      badge.className = waConfig.enabled
+        ? 'inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700'
+        : 'inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600';
+
+      const upcoming = jobs
+        .filter(j => j.interviewAt && j.status === 'Interview')
+        .sort((a, b) => new Date(a.interviewAt) - new Date(b.interviewAt))[0];
+      const banner = document.getElementById('upcoming-banner');
+      if (upcoming) {
+        const dt = new Date(upcoming.interviewAt);
+        const dtStr = isNaN(dt.getTime()) ? upcoming.interviewAt : dt.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        document.getElementById('upcoming-text').textContent = `${upcoming.company} (${upcoming.role}) — ${dtStr}`;
+        document.getElementById('upcoming-gcal-link').href = buildGoogleCalendarUrl(upcoming);
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('statusChart');
+      if (!ctx) return;
+      const statuses = ['Dilamar', 'Screening', 'Interview', 'Offering', 'Ditolak'];
+      const counts = statuses.map(s => jobs.filter(j => j.status === s).length);
+
+      if (statusChartInstance) {
+        statusChartInstance.data.datasets[0].data = counts;
+        statusChartInstance.update();
+        return;
+      }
+
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+
+      statusChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: statuses,
+          datasets: [{
+            label: 'Jumlah Lamaran',
+            data: counts,
+            backgroundColor: ['#94a3b8', '#38bdf8', '#f59e0b', '#10b981', '#f43f5e'],
+            borderRadius: 8,
+            maxBarThickness: 44
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 }, color: tickColor }, grid: { color: gridColor } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 }, color: tickColor } }
+          }
+        }
+      });
+    }
+
+    function renderJobs() {
+      const list = getFilteredJobs();
+      const tbody = document.getElementById('jobs-tbody');
+      const mobileCards = document.getElementById('jobs-mobile-cards');
+      const empty = document.getElementById('empty-state');
+      const tableWrap = document.getElementById('table-container');
+      const kanbanWrap = document.getElementById('kanban-wrapper');
+      const kanbanGrid = document.getElementById('kanban-container');
+
+      if (viewMode === 'table') {
+        tableWrap.classList.remove('hidden');
+        kanbanWrap.classList.add('hidden');
+        tbody.innerHTML = '';
+        mobileCards.innerHTML = '';
+
+        if (list.length === 0) {
+          empty.classList.remove('hidden');
+        } else {
+          empty.classList.add('hidden');
+          list.forEach(j => {
+            const badgeCls = STATUS_COLORS[j.status] || STATUS_COLORS['Dilamar'];
+            const followUp = needsFollowUp(j);
+            const avatarCls = getAvatarClass(j.company);
+            const initials = getInitials(j.company);
+            const prepDone = (j.prep || []).filter(Boolean).length;
+            const linkBtn = isValidHttpUrl(j.link)
+              ? `<a href="${escapeHtml(j.link)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">Buka Link</a>`
+              : '';
+            const intvHtml = j.interviewAt
+              ? `<div class="text-xs font-medium text-indigo-600 dark:text-indigo-400">${escapeHtml(j.interviewAt.replace('T', ' '))}</div>
+                 <a href="${buildGoogleCalendarUrl(j)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">+ Google Calendar</a>`
+              : `<span class="text-xs text-slate-400">-</span>`;
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors';
+            tr.innerHTML = `
+              <td class="py-3 px-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl ${avatarCls} flex items-center justify-center text-xs font-bold shrink-0">${initials}</div>
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(j.company)}</span>
+                      ${followUp ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-amber-100 text-amber-800">Follow-Up</span>' : ''}
+                    </div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                      <span>${escapeHtml(j.role)}</span>${linkBtn}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">${escapeHtml(j.date)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${intvHtml}</td>
+              <td class="py-3 px-3">
+                <select data-status-id="${j.id}" class="text-xs font-medium px-2.5 py-1 rounded-full border ${badgeCls} focus:outline-none cursor-pointer">
+                  ${['Dilamar', 'Screening', 'Interview', 'Offering', 'Ditolak'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </td>
+              <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">${escapeHtml(j.notes || '-')}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                <button data-prep-id="${j.id}" type="button" class="px-2 py-1 text-xs rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 font-medium">Siap (${prepDone}/4)</button>
+                ${followUp ? `<button data-followup-id="${j.id}" type="button" class="px-2 py-1 text-xs rounded-lg text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950 font-medium">Follow-Up</button>` : ''}
+                <button data-edit-id="${j.id}" type="button" class="px-2 py-1 text-xs rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-medium">Edit</button>
+                <button data-del-id="${j.id}" type="button" class="px-2 py-1 text-xs rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 font-medium">Hapus</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl ${avatarCls} flex items-center justify-center text-xs font-bold shrink-0">${initials}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(j.company)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(j.role)}</div>
+                  </div>
+                </div>
+                <select data-status-id="${j.id}" class="text-xs font-medium px-2.5 py-1 rounded-full border ${badgeCls} shrink-0">
+                  ${['Dilamar', 'Screening', 'Interview', 'Offering', 'Ditolak'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </div>
+              <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span>Dilamar: <span class="font-medium">${escapeHtml(j.date)}</span></span>
+                  ${linkBtn}
+                </div>
+                ${j.interviewAt ? `<div class="text-indigo-600 dark:text-indigo-400 font-medium">Interview: ${escapeHtml(j.interviewAt.replace('T', ' '))} (<a href="${buildGoogleCalendarUrl(j)}" target="_blank" rel="noopener noreferrer" class="underline">Google Calendar</a>)</div>` : ''}
+                ${j.notes ? `<div class="text-slate-500 dark:text-slate-400">${escapeHtml(j.notes)}</div>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                <button data-prep-id="${j.id}" type="button" class="px-2.5 py-1.5 text-xs rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">Checklist (${prepDone}/4)</button>
+                ${followUp ? `<button data-followup-id="${j.id}" type="button" class="px-2.5 py-1.5 text-xs rounded-lg bg-amber-100 text-amber-800 font-semibold">Follow-Up</button>` : ''}
+                <button data-edit-id="${j.id}" type="button" class="px-2.5 py-1.5 text-xs rounded-lg text-indigo-600 dark:text-indigo-400 font-semibold">Edit</button>
+                <button data-del-id="${j.id}" type="button" class="px-2.5 py-1.5 text-xs rounded-lg text-rose-600 dark:text-rose-400 font-semibold">Hapus</button>
+              </div>
+            `;
+            mobileCards.appendChild(card);
+          });
+        }
+      } else {
+        tableWrap.classList.add('hidden');
+        kanbanWrap.classList.remove('hidden');
+        const cols = ['Dilamar', 'Screening', 'Interview', 'Offering', 'Ditolak'];
+        kanbanGrid.innerHTML = cols.map(col => {
+          const items = list.filter(j => j.status === col);
+          return `
+            <div data-drop-col="${col}" class="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800 p-3 kanban-col flex flex-col gap-2.5">
+              <div class="flex items-center justify-between pointer-events-none">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${col}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">${items.length}</span>
+              </div>
+              <div class="space-y-2 flex-1">
+                ${items.length === 0 ? '<p class="text-[11px] text-slate-400 italic py-6 text-center pointer-events-none">Lepas kartu di sini</p>' : items.map(j => `
+                  <div draggable="true" data-drag-id="${j.id}" class="kanban-card bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs hover:shadow-md transition-all space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="font-semibold text-xs text-slate-900 dark:text-white">${escapeHtml(j.company)}</div>
+                        <div class="text-[11px] text-slate-600 dark:text-slate-400">${escapeHtml(j.role)}</div>
+                      </div>
+                      <span class="text-slate-300 dark:text-slate-600 text-xs select-none" title="Geser kartu">⋮⋮</span>
+                    </div>
+                    ${j.interviewAt ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">Jadwal: ${escapeHtml(j.interviewAt.replace('T', ' '))}</div>` : ''}
+                    <select data-status-id="${j.id}" class="w-full text-[11px] font-medium px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                      ${cols.map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>Pindah: ${s}</option>`).join('')}
+                    </select>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                      <span>${escapeHtml(j.date)}</span>
+                      <div class="space-x-2">
+                        <button data-edit-id="${j.id}" type="button" class="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">Edit</button>
+                        <button data-del-id="${j.id}" type="button" class="text-rose-600 dark:text-rose-400 font-medium hover:underline">Hapus</button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+        attachKanbanDnD();
+      }
+    }
+
+    function attachKanbanDnD() {
+      const cards = document.querySelectorAll('[data-drag-id]');
+      const cols = document.querySelectorAll('[data-drop-col]');
+
+      cards.forEach(card => {
+        card.addEventListener('dragstart', (e) => {
+          draggedJobId = card.getAttribute('data-drag-id');
+          card.classList.add('opacity-50', 'scale-[0.98]');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedJobId);
+          }
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('opacity-50', 'scale-[0.98]');
+          cols.forEach(c => c.classList.remove('kanban-drop-active'));
+          draggedJobId = null;
+        });
+      });
+
+      cols.forEach(col => {
+        col.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          col.classList.add('kanban-drop-active');
+        });
+        col.addEventListener('dragleave', (e) => {
+          if (!col.contains(e.relatedTarget)) {
+            col.classList.remove('kanban-drop-active');
+          }
+        });
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          col.classList.remove('kanban-drop-active');
+          const id = draggedJobId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+          const newStatus = col.getAttribute('data-drop-col');
+          if (!id || !newStatus) return;
+          const targetJob = jobs.find(j => j.id === id);
+          if (targetJob && targetJob.status !== newStatus) {
+            jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
+            syncAll();
+            showToast('Status Dipindah', `${targetJob.company} → ${newStatus}`, 'emerald');
+          }
+        });
+      });
+    }
+
+    function renderNotifLogs() {
+      const container = document.getElementById('notif-logs');
+      if (waLogs.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">Belum ada log notifikasi.</p>';
+        return;
+      }
+      container.innerHTML = waLogs.map(log => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(log.subject)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-700 shrink-0">${escapeHtml(log.status)}</span>
+          </div>
+          <div class="text-slate-500 dark:text-slate-400">Dari: ${escapeHtml(log.sender)} • ${escapeHtml(log.time)}</div>
+          <div class="text-[11px] text-indigo-600 dark:text-indigo-400">Deteksi: ${escapeHtml(log.matched)}</div>
+        </div>
+      `).join('');
+    }
+
+    function formatRp(num) {
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function calculateSalary() {
+      const base = Number(document.getElementById('calc-base').value) || 0;
+      const allowance = Number(document.getElementById('calc-allowance').value) || 0;
+      const bonus = Number(document.getElementById('calc-bonus').value) || 0;
+      const ptkp = Number(document.getElementById('calc-ptkp').value) || 54000000;
+
+      const monthlyGross = base + allowance;
+      const bpjsKes = Math.min(monthlyGross, 12000000) * 0.01;
+      const bpjsJht = monthlyGross * 0.02;
+      const bpjsJp = Math.min(monthlyGross, 10042300) * 0.01;
+      const monthlyBpjs = bpjsKes + bpjsJht + bpjsJp;
+
+      const annualGross = monthlyGross * 12 + bonus;
+      const biayaJabatan = Math.min(annualGross * 0.05, 6000000);
+      const netAnnual = Math.max(0, annualGross - biayaJabatan - (bpjsJht + bpjsJp) * 12);
+      const pkp = Math.max(0, Math.floor((netAnnual - ptkp) / 1000) * 1000);
+
+      let annualTax = 0;
+      let rem = pkp;
+      for (const [limit, rate] of [[60000000, 0.05], [190000000, 0.15], [250000000, 0.25], [4500000000, 0.30], [Infinity, 0.35]]) {
+        if (rem <= 0) break;
+        const slice = Math.min(rem, limit);
+        annualTax += slice * rate;
+        rem -= slice;
+      }
+
+      const monthlyTax = annualTax / 12;
+      const monthlyThp = Math.max(0, monthlyGross - monthlyBpjs - monthlyTax);
+
+      document.getElementById('res-gross').textContent = formatRp(monthlyGross);
+      document.getElementById('res-bpjs').textContent = formatRp(monthlyBpjs);
+      document.getElementById('res-tax').textContent = formatRp(monthlyTax);
+      document.getElementById('res-thp').textContent = formatRp(monthlyThp);
+      return { gross: monthlyGross, bpjs: monthlyBpjs, tax: monthlyTax, thp: monthlyThp };
+    }
+
+    function renderOfferComparisons() {
+      const container = document.getElementById('offer-compare-list');
+      if (savedOffers.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada offering disimpan.</p>';
+        return;
+      }
+      container.innerHTML = savedOffers.map(o => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs space-y-1">
+          <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(o.label)}</div>
+          <div class="flex justify-between text-slate-600 dark:text-slate-400"><span>Gaji Kotor:</span><span>${formatRp(o.gross)}</span></div>
+          <div class="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold"><span>Take-Home Pay:</span><span>${formatRp(o.thp)}/bln</span></div>
+        </div>
+      `).join('');
+    }
+
+    function syncAll() {
+      saveState(STORAGE_KEY_JOBS, jobs);
+      saveState(STORAGE_KEY_CFG, waConfig);
+      saveState(STORAGE_KEY_LOGS, waLogs);
+      saveState(STORAGE_KEY_OFFERS, savedOffers);
+      renderKPIs();
+      renderChart();
+      renderJobs();
+      renderNotifLogs();
+      renderOfferComparisons();
+    }
+
+    function openJobModal(job = null) {
+      document.getElementById('modal-title').textContent = job ? 'Edit Lamaran Kerja' : 'Tambah Lamaran Kerja';
+      document.getElementById('job-id').value = job ? job.id : '';
+      document.getElementById('job-company').value = job ? job.company : '';
+      document.getElementById('job-role').value = job ? job.role : '';
+      document.getElementById('job-date').value = job ? job.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('job-interview-at').value = job ? (job.interviewAt || '') : '';
+      document.getElementById('job-status').value = job ? job.status : 'Dilamar';
+      document.getElementById('job-source').value = job ? (job.source || '') : '';
+      document.getElementById('job-link').value = job ? (job.link || '') : '';
+      document.getElementById('job-notes').value = job ? (job.notes || '') : '';
+      document.getElementById('job-modal').classList.remove('hidden');
+    }
+
+    function closeJobModal() {
+      document.getElementById('job-modal').classList.add('hidden');
+    }
+
+    function openFollowupModal(job, lang = 'id') {
+      activeFollowupJob = job;
+      document.getElementById('followup-subtitle').textContent = `${job.company} — ${job.role}`;
+      const tplId = `Yth. Tim Rekrutmen ${job.company},\n\nPerkenalkan saya [Nama Anda]. Saya ingin menanyakan perkembangan proses lamaran saya untuk posisi ${job.role} yang telah saya kirimkan pada tanggal ${job.date}.\n\nSaya masih sangat antusias untuk berkontribusi di ${job.company}. Terima kasih atas waktu dan perhatian Bapak/Ibu.\n\nHormat saya,\n[Nama Anda]\n[Nomor HP]`;
+      const tplEn = `Dear ${job.company} Hiring Team,\n\nI hope this message finds you well. I am writing to kindly follow up on my application for the ${job.role} position submitted on ${job.date}.\n\nI remain very enthusiastic about the opportunity to contribute to ${job.company}. Thank you for your time and consideration.\n\nBest regards,\n[Your Name]\n[Phone Number]`;
+      document.getElementById('followup-text').value = lang === 'en' ? tplEn : tplId;
+      document.getElementById('btn-tpl-id').className = lang === 'id' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white' : 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+      document.getElementById('btn-tpl-en').className = lang === 'en' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white' : 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+      document.getElementById('followup-modal').classList.remove('hidden');
+    }
+
+    function openChecklistModal(job) {
+      activeChecklistJobId = job.id;
+      document.getElementById('checklist-subtitle').textContent = `${job.company} — ${job.role}`;
+      const prep = Array.isArray(job.prep) ? job.prep : [false, false, false, false];
+      document.getElementById('checklist-items').innerHTML = PREP_ITEMS.map((label, idx) => `
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+          <input type="checkbox" data-prep-idx="${idx}" ${prep[idx] ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs text-slate-700 dark:text-slate-200">${escapeHtml(label)}</span>
+        </label>
+      `).join('');
+      document.getElementById('checklist-modal').classList.remove('hidden');
+    }
+
+    function runEmailToWaSimulation(sender, subject) {
+      const keywords = (waConfig.keywords || '').split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+      const text = `${sender} ${subject}`.toLowerCase();
+      const matched = keywords.filter(k => text.includes(k));
+
+      if (!waConfig.enabled) {
+        showToast('Pemantauan Nonaktif', 'Aktifkan pemantauan otomatis di tab Notif WA terlebih dahulu.', 'amber');
+        return;
+      }
+
+      if (matched.length > 0 || waConfig.aiMode === 'gemini') {
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const modeLabel = waConfig.aiMode === 'gemini' ? `AI Gemini + ${matched.join(', ') || 'konteks interview'}` : matched.join(', ');
+        waLogs.unshift({
+          id: 'l_' + Date.now(),
+          time: `Hari ini, ${nowStr}`,
+          sender,
+          subject,
+          matched: modeLabel,
+          status: `Simulasi WA → ${waConfig.waNumber}`
+        });
+
+        const companyMatch = sender.match(/^([^<]+)/);
+        const companyName = (companyMatch ? companyMatch[1] : 'Perusahaan Baru').replace(/HRD\s+/i, '').trim() || 'Perusahaan Baru';
+        const existing = jobs.find(j => j.company.toLowerCase().includes(companyName.toLowerCase()));
+        if (existing) {
+          existing.status = 'Interview';
+          existing.notes = `Update otomatis dari email: ${subject}`;
+        } else {
+          jobs.unshift({
+            id: 'j_' + Date.now(),
+            company: companyName,
+            role: subject.split('-')[1]?.trim() || 'Posisi dari Email',
+            date: new Date().toISOString().slice(0, 10),
+            interviewAt: '',
+            status: 'Interview',
+            source: 'Gmail Auto-Sync',
+            link: '',
+            notes: `Terdeteksi otomatis: ${subject}`,
+            prep: [false, false, false, false]
+          });
+        }
+
+        syncAll();
+        showToast('Notif WA Terpicu & Daftar Diperbarui!', `Pesan dikirim ke ${waConfig.waNumber} dan status lamaran otomatis diset ke Interview.`, 'emerald');
+      } else {
+        showToast('Tidak Ada Kata Kunci Cocok', 'Email ini tidak mengandung kata kunci panggilan kerja yang Anda atur.', 'amber');
+      }
+    }
+
+    // Nav & Theme Listeners
+    ['dashboard', 'notif', 'salary'].forEach(t => {
+      document.getElementById(`nav-${t}`).addEventListener('click', () => switchTab(t));
+      document.getElementById(`m-nav-${t}`).addEventListener('click', () => switchTab(t));
+    });
+    document.getElementById('btn-go-notif').addEventListener('click', () => switchTab('notif'));
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      isDark = !isDark;
+      saveState(STORAGE_KEY_THEME, isDark);
+      applyTheme();
+    });
+
+    document.getElementById('btn-open-add').addEventListener('click', () => openJobModal(null));
+    document.getElementById('btn-close-modal').addEventListener('click', closeJobModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeJobModal);
+    document.getElementById('btn-close-followup').addEventListener('click', () => document.getElementById('followup-modal').classList.add('hidden'));
+    document.getElementById('btn-close-checklist').addEventListener('click', () => document.getElementById('checklist-modal').classList.add('hidden'));
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => document.getElementById('confirm-reset-modal').classList.remove('hidden'));
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => document.getElementById('confirm-reset-modal').classList.add('hidden'));
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      jobs = [];
+      syncAll();
+      document.getElementById('confirm-reset-modal').classList.add('hidden');
+      showToast('Daftar Dikosongkan', 'Silakan tambah lamaran kerja Anda sendiri.');
+    });
+
+    document.getElementById('btn-import-file').addEventListener('click', () => document.getElementById('import-file-input').click());
+    document.getElementById('import-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '');
+          if (file.name.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) {
+              jobs = parsed.concat(jobs);
+              syncAll();
+              showToast('Import JSON Berhasil', `${parsed.length} data ditambahkan.`, 'emerald');
+            }
+          } else {
+            const lines = text.split(/\r?\n/).filter(Boolean).slice(1);
+            const added = lines.map((line, i) => {
+              const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+              return {
+                id: 'imp_' + Date.now() + '_' + i,
+                company: cols[0] || 'Perusahaan',
+                role: cols[1] || 'Posisi',
+                date: cols[2] || new Date().toISOString().slice(0, 10),
+                interviewAt: cols[3] || '',
+                status: ['Dilamar', 'Screening', 'Interview', 'Offering', 'Ditolak'].includes(cols[4]) ? cols[4] : 'Dilamar',
+                source: cols[5] || '',
+                link: cols[6] || '',
+                notes: cols[7] || '',
+                prep: [false, false, false, false]
+              };
+            });
+            jobs = added.concat(jobs);
+            syncAll();
+            showToast('Import CSV Berhasil', `${added.length} lamaran ditambahkan.`, 'emerald');
+          }
+        } catch (err) {
+          showToast('Import Gagal', 'Pastikan format file CSV atau JSON valid.', 'amber');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-tpl-id').addEventListener('click', () => activeFollowupJob && openFollowupModal(activeFollowupJob, 'id'));
+    document.getElementById('btn-tpl-en').addEventListener('click', () => activeFollowupJob && openFollowupModal(activeFollowupJob, 'en'));
+    document.getElementById('btn-copy-followup').addEventListener('click', () => {
+      const txt = document.getElementById('followup-text');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt.value).catch(() => { txt.select(); document.execCommand('copy'); });
+      } else {
+        txt.select();
+        document.execCommand('copy');
+      }
+      showToast('Tersalin!', 'Template pesan follow-up siap ditempel ke email/WA HRD.', 'emerald');
+    });
+
+    document.getElementById('job-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('job-id').value;
+      const prev = id ? jobs.find(j => j.id === id) : null;
+      const payload = {
+        id: id || 'j_' + Date.now(),
+        company: document.getElementById('job-company').value.trim(),
+        role: document.getElementById('job-role').value.trim(),
+        date: document.getElementById('job-date').value,
+        interviewAt: document.getElementById('job-interview-at').value,
+        status: document.getElementById('job-status').value,
+        source: document.getElementById('job-source').value.trim(),
+        link: document.getElementById('job-link').value.trim(),
+        notes: document.getElementById('job-notes').value.trim(),
+        prep: prev && Array.isArray(prev.prep) ? prev.prep : [false, false, false, false]
+      };
+      if (id) {
+        jobs = jobs.map(j => j.id === id ? payload : j);
+        showToast('Lamaran Diperbarui', `${payload.company} — ${payload.role}`);
+      } else {
+        jobs.unshift(payload);
+        showToast('Lamaran Ditambahkan', `${payload.company} — ${payload.role}`, 'emerald');
+      }
+      closeJobModal();
+      syncAll();
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderJobs);
+    document.getElementById('filter-status').addEventListener('change', renderJobs);
+
+    document.getElementById('view-mode-table').addEventListener('click', () => {
+      viewMode = 'table';
+      document.getElementById('view-mode-table').className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs';
+      document.getElementById('view-mode-kanban').className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900';
+      renderJobs();
+    });
+
+    document.getElementById('view-mode-kanban').addEventListener('click', () => {
+      viewMode = 'kanban';
+      document.getElementById('view-mode-kanban').className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs';
+      document.getElementById('view-mode-table').className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900';
+      renderJobs();
+    });
+
+    document.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const job = jobs.find(j => j.id === editBtn.getAttribute('data-edit-id'));
+        if (job) openJobModal(job);
+      }
+      const delBtn = e.target.closest('[data-del-id]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-del-id');
+        jobs = jobs.filter(j => j.id !== id);
+        syncAll();
+        showToast('Lamaran Dihapus', 'Data lamaran telah dihapus dari daftar.');
+      }
+      const fuBtn = e.target.closest('[data-followup-id]');
+      if (fuBtn) {
+        const job = jobs.find(j => j.id === fuBtn.getAttribute('data-followup-id'));
+        if (job) openFollowupModal(job, 'id');
+      }
+      const prepBtn = e.target.closest('[data-prep-id]');
+      if (prepBtn) {
+        const job = jobs.find(j => j.id === prepBtn.getAttribute('data-prep-id'));
+        if (job) openChecklistModal(job);
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-status-id]');
+      if (sel) {
+        const id = sel.getAttribute('data-status-id');
+        const newStatus = sel.value;
+        jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
+        syncAll();
+        showToast('Status Diubah', `Status diperbarui menjadi ${newStatus}`);
+      }
+      const prepCb = e.target.closest('[data-prep-idx]');
+      if (prepCb && activeChecklistJobId) {
+        const idx = Number(prepCb.getAttribute('data-prep-idx'));
+        jobs = jobs.map(j => {
+          if (j.id !== activeChecklistJobId) return j;
+          const prep = Array.isArray(j.prep) ? [...j.prep] : [false, false, false, false];
+          prep[idx] = prepCb.checked;
+          return { ...j, prep };
+        });
+        syncAll();
+      }
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const header = ['Perusahaan', 'Posisi', 'Tanggal Lamar', 'Jadwal Interview', 'Status', 'Sumber', 'Link', 'Catatan'];
+      const rows = jobs.map(j => [j.company, j.role, j.date, j.interviewAt || '', j.status, j.source, j.link, j.notes].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'daftar-lamaran-kerja.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export Berhasil', 'File daftar-lamaran-kerja.csv sedang diunduh.');
+    });
+
+    document.getElementById('wa-settings-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      waConfig = {
+        waNumber: document.getElementById('cfg-wa-number').value.trim(),
+        provider: document.getElementById('cfg-wa-provider').value,
+        aiMode: document.getElementById('cfg-ai-mode').value,
+        keywords: document.getElementById('cfg-keywords').value.trim(),
+        enabled: document.getElementById('cfg-enabled').checked
+      };
+      syncAll();
+      showToast('Pengaturan Disimpan', 'Konfigurasi Notifikasi WhatsApp diperbarui.', 'emerald');
+    });
+
+    document.getElementById('btn-run-sim').addEventListener('click', () => {
+      runEmailToWaSimulation(
+        document.getElementById('sim-sender').value.trim(),
+        document.getElementById('sim-subject').value.trim()
+      );
+    });
+
+    document.getElementById('btn-quick-sim').addEventListener('click', () => {
+      runEmailToWaSimulation('HRD PT Bank Mandiri <career@bankmandiri.co.id>', 'Panggilan Interview Online - Software Developer (18 Des 2026)');
+    });
+
+    ['calc-base', 'calc-allowance', 'calc-bonus', 'calc-ptkp'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateSalary);
+      document.getElementById(id).addEventListener('change', calculateSalary);
+    });
+
+    document.getElementById('btn-save-offer-cmp').addEventListener('click', () => {
+      const label = document.getElementById('calc-label').value.trim() || 'Offering Baru';
+      const res = calculateSalary();
+      savedOffers.unshift({ id: 'o_' + Date.now(), label, ...res });
+      syncAll();
+      showToast('Offering Disimpan', `${label} ditambahkan ke perbandingan.`, 'emerald');
+    });
+
+    document.getElementById('btn-clear-offers').addEventListener('click', () => {
+      savedOffers = [];
+      syncAll();
+    });
+
+    // Init
+    document.getElementById('cfg-wa-number').value = waConfig.waNumber;
+    document.getElementById('cfg-wa-provider').value = waConfig.provider;
+    document.getElementById('cfg-ai-mode').value = waConfig.aiMode || 'gemini';
+    document.getElementById('cfg-keywords').value = waConfig.keywords;
+    document.getElementById('cfg-enabled').checked = waConfig.enabled;
+    applyTheme();
+    calculateSalary();
+    syncAll();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
