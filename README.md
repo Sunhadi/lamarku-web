@@ -21,3 +21,4 @@
    - Upload folder ini ke GitHub dan import di [vercel.com](https://vercel.com) (atau jalankan `npx vercel --prod`).
    - Masukkan semua variabel dari `.env.example` ke **Project Settings → Environment Variables**.
    - Untuk pengecekan email setiap 5 menit secara gratis di Vercel Hobby, gunakan **cron-job.org** memanggil `https://nama-app.vercel.app/api/check-email?secret=CRON_SECRET`.
+# lamarku-web
